@@ -1,0 +1,5 @@
+menuconfig DRIVERS_INS_THUNDER_FALCON
+	bool "ThunderFalcon INS/IMU (UART)"
+	default n
+	help
+	  Serial INS/IMU driver for ThunderFalcon devices using custom binary protocol.

@@ -1,0 +1,78 @@
+module_name: ThunderFalcon INS
+
+serial_config:
+  - command: thunder_falcon start -d ${SERIAL_DEV}
+    port_config_param:
+      name: SENS_TF_CFG
+      group: Sensors
+
+parameters:
+  - group: Sensors
+    definitions:
+      TF_MODE:
+        description:
+          short: ThunderFalcon driver mode
+          long: |
+            0 = Sensors Only: 发布 sensor_accel/sensor_gyro、sensor_gps、differential_pressure，并将融合后的姿态/位置发布到 external_ins_* 供上层选择或记录；系统仍由 EKF2 融合产出 vehicle_*。
+            1 = INS: 由外部 INS 接管，驱动直接发布 vehicle_*（姿态/位置/速度）。驱动会关闭 SENS_IMU_MODE/SENS_MAG_MODE 以避免选择冲突；不自动修改 EKF2_EN，但若 TF_MODE=1 且 EKF2_EN=1 会提示告警由用户处理。
+        category: System
+        type: enum
+        values:
+          0: Sensors Only
+          1: INS
+        default: 0
+      TF_BAUD:
+        description:
+          short: ThunderFalcon UART baudrate
+          long: UART baudrate used to communicate with the ThunderFalcon INS/IMU.
+        category: System
+        type: int32
+        min: 9600
+        max: 921600
+        default: 115200
+        reboot_required: true
+      TF_EPH_MAX:
+        description:
+          short: Max horizontal position std (m) for valid position
+          long: 当外部 INS 上报的水平位置标准差（hor_std_deviation 或由经纬 std 合成）大于该阈值时，位置将被视为无效。
+        category: System
+        type: float
+        min: 0.1
+        max: 100.0
+        default: 3.0
+      TF_EPV_MAX:
+        description:
+          short: Max vertical position std (m) for valid altitude
+          long: 当外部 INS 上报的高度标准差（alt_std_deviation）大于该阈值时，高度将被视为无效。
+        category: System
+        type: float
+        min: 0.1
+        max: 100.0
+        default: 5.0
+      TF_HDOP_MAX:
+        description:
+          short: Max HDOP for valid GNSS
+          long: 当 HDOP 大于该阈值时，GNSS 水平位置将被视为无效。若设备不输出可靠的 HDOP 或输出为 0/NaN，可将本参数设为 0 或负值以禁用该判定（此时不使用 HDOP 条件）。
+        category: System
+        type: float
+        min: -1.0
+        max: 10.0
+        default: -1.0
+      TF_MIN_SATS:
+        description:
+          short: Minimum satellites for valid GNSS
+          long: 卫星数小于该阈值时，GNSS 水平位置将被视为无效（若卫星数不可用则不使用该条件）。
+        category: System
+        type: int32
+        min: 0
+        max: 50
+        default: 8
+      TF_HDG_ACC_MAX:
+        description:
+          short: Max heading std (rad) for valid heading
+          long: 当外部 INS 上报航向标准差（hdg_std_deviation）且该字段有效时，阈值用于决定是否发布带精度的航向（heading_var）。若协议将该字段标记为 unused 或未上报，则本参数不生效，驱动仅发布航向角（heading），不提供 heading_var。
+        category: System
+        type: float
+        min: 0.01
+        max: 3.14
+        default: 0.2
